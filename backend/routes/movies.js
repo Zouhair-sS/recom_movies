@@ -2,6 +2,30 @@ const express = require('express');
 const { connectMongo } = require('../db');
 const router = express.Router();
 
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildTitleSearchFilter(rawSearch) {
+  const q = String(rawSearch || '').trim();
+  const safe = escapeRegex(q);
+  const artMatch = q.match(/^(The|A|An|Les|Le|La|L'|Un|Une|El|Los|Las|Il|Lo|Gli|Der|Die|Das|Ein|Eine|Det|Den|De|Da)(?:\s+|(?<='))(.+)$/i);
+  if (!artMatch) {
+    return { title: { $regex: safe, $options: 'i' } };
+  }
+  const art = escapeRegex(artMatch[1].trim());
+  const rest = escapeRegex(artMatch[2].trim());
+  if (!rest) {
+    return { title: { $regex: safe, $options: 'i' } };
+  }
+  return {
+    $or: [
+      { title: { $regex: safe, $options: 'i' } },
+      { title: { $regex: `${rest}.*,\\s*${art}(?:\\b|(?<=')|\\s|\\()`, $options: 'i' } }
+    ]
+  };
+}
+
 // List movies: /api/movies?search=toy&genre=Action&page=1
 router.get('/movies', async (req, res) => {
   try {
@@ -10,11 +34,7 @@ router.get('/movies', async (req, res) => {
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = 20;
 
-    const filter = {};
-    if (search) {
-      const safe = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      filter.title = { $regex: safe, $options: 'i' };
-    }
+    const filter = search ? buildTitleSearchFilter(search) : {};
     if (genre) filter.genres = genre;
 
     const total = await db.collection('movies').countDocuments(filter);

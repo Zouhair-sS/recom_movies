@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MovieRecom — Streaming &amp; Recommandations</title>
+  <title>EMSI TV — Cinéma &amp; Recommandations</title>
+  <link rel="icon" type="image/png" href="assets/emsi-tv-favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,13 +15,8 @@
     <!-- ============ Barre de navigation supérieure ============ -->
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="#catalogue" id="brand-link" aria-label="MovieRecom Accueil">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M8 5.14v14l11-7-11-7z" />
-            </svg>
-          </span>
-          <span class="brand-name">Movie<span class="brand-accent">Recom</span></span>
+        <a class="brand" href="#catalogue" id="brand-link" aria-label="EMSI TV Accueil">
+          <img class="brand-logo" src="assets/emsi-tv-logo.png" alt="EMSI TV" />
         </a>
 
         <nav class="nav" id="nav" role="tablist" aria-label="Navigation principale">
@@ -65,6 +61,7 @@
       <!-- Zone de notifications (toasts) -->
       <div id="toast-container" aria-live="polite"></div>
 
+      <div class="views-stage" id="views-stage">
       <!-- ---------- Vue 1 : Catalogue ---------- -->
       <section class="view is-active" id="view-catalogue" role="tabpanel" aria-label="Catalogue">
         <div class="hero-banner" id="catalogue-hero" hidden></div>
@@ -78,29 +75,26 @@
             <span class="results-counter" id="catalogue-count" hidden></span>
           </div>
 
-          <div class="toolbar streaming-toolbar">
-            <div class="field field-grow search-field">
-              <label for="catalogue-search">Recherche par titre</label>
-              <div class="search-box">
-                <svg class="search-box-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" stroke-linecap="round" />
+          <div class="catalogue-search-row">
+            <div class="search-field-minimal">
+              <label class="sr-only" for="catalogue-search">Recherche par titre</label>
+              <div class="search-box search-box-apple">
+                <svg class="search-box-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7.5" />
+                  <path d="m20.5 20.5-4.1-4.1" stroke-linecap="round" />
                 </svg>
-                <input id="catalogue-search" type="search" placeholder="Ex. : Toy Story, Matrix, Inception…" autocomplete="off" />
+                <input id="catalogue-search" type="search" placeholder="Rechercher un film, un titre…" autocomplete="off" />
                 <span class="search-spinner" id="catalogue-search-spinner" hidden aria-hidden="true"></span>
                 <button class="search-clear" id="catalogue-search-clear" type="button" aria-label="Effacer la recherche" hidden>×</button>
               </div>
             </div>
-            <div class="field field-select">
-              <label for="catalogue-genre">Genre</label>
-              <select id="catalogue-genre">
-                <option value="">Tous les genres</option>
-              </select>
-            </div>
-            <div class="field field-action">
-              <span class="field-spacer" aria-hidden="true">&nbsp;</span>
-              <button class="btn btn-secondary" id="catalogue-reset" type="button">Réinitialiser</button>
-            </div>
+            <button class="btn-reset-minimal" id="catalogue-reset" type="button" title="Réinitialiser la recherche et le genre" aria-label="Réinitialiser la recherche et le genre">
+              <svg class="reset-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>
+              <span>Réinitialiser</span>
+            </button>
           </div>
 
           <div class="genre-pills" id="catalogue-genre-pills" aria-label="Filtres rapides par genre"></div>
@@ -151,10 +145,9 @@
             </div>
 
             <div class="field field-rating">
-              <label for="rating-value">Note</label>
+              <label id="rating-stars-label">Note</label>
               <div class="rating-control-group">
-                <div class="star-picker" id="rating-stars-picker" role="slider" tabindex="0" aria-label="Sélection visuelle de note" aria-valuemin="0.5" aria-valuemax="5" aria-valuenow="3"></div>
-                <select id="rating-value" aria-label="Note numérique"></select>
+                <div class="star-picker" id="rating-stars-picker" role="slider" tabindex="0" aria-labelledby="rating-stars-label" aria-valuemin="0.5" aria-valuemax="5" aria-valuenow="3"></div>
               </div>
             </div>
 
@@ -237,7 +230,7 @@
 
         <div class="stats-grid">
           <article class="stat-card">
-            <div class="stat-icon stat-icon-crimson" aria-hidden="true">
+            <div class="stat-icon stat-icon-green" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="2" y="3" width="20" height="18" rx="2" />
                 <path d="M7 3v18M17 3v18M2 12h20" />
@@ -249,7 +242,7 @@
             </div>
           </article>
           <article class="stat-card">
-            <div class="stat-icon stat-icon-blue" aria-hidden="true">
+            <div class="stat-icon stat-icon-mono" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                 <circle cx="9" cy="7" r="4" />
@@ -262,7 +255,7 @@
             </div>
           </article>
           <article class="stat-card">
-            <div class="stat-icon stat-icon-gold" aria-hidden="true">
+            <div class="stat-icon stat-icon-green" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="currentColor">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
               </svg>
@@ -301,6 +294,7 @@
           </div>
         </div>
       </section>
+      </div>
     </main>
   </div>
 

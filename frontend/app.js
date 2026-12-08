@@ -1,5 +1,5 @@
 /* ============================================================
-   MovieRecom — Logique de l'application (JavaScript vanilla)
+   EMSI TV — Logique de l'application (JavaScript vanilla)
    Aucune dépendance externe : uniquement l'API REST relative.
    ============================================================ */
 'use strict';
@@ -96,12 +96,47 @@ function debounce(fn, delay) {
   };
 }
 
-/** Sépare "Toy Story (1995)" en { title: "Toy Story", year: "1995" }. */
+const LEADING_ARTICLES_RE = /^(.*?),\s*(The|A|An|Les|Le|La|L'|Un|Une|El|Los|Las|Il|Lo|Gli|I|Der|Die|Das|Ein|Eine|Det|Den|De|Da)$/;
+
+/** Replace trailing MovieLens article ("Shawshank Redemption, The" -> "The Shawshank Redemption"). */
+function normalizeTitleSegment(segment) {
+  const s = String(segment || '').trim();
+  const colonIdx = s.indexOf(':');
+  if (colonIdx > 0) {
+    const head = s.slice(0, colonIdx).trim();
+    const tail = s.slice(colonIdx + 1).trim();
+    const headMatch = head.match(LEADING_ARTICLES_RE);
+    if (headMatch) {
+      const art = headMatch[2];
+      const prefix = art.endsWith("'") ? art : art + ' ';
+      return prefix + headMatch[1].trim() + ': ' + tail;
+    }
+  }
+  const match = s.match(LEADING_ARTICLES_RE);
+  if (!match) return s;
+  const art = match[2];
+  return (art.endsWith("'") ? art : art + ' ') + match[1].trim();
+}
+
+/** Normalise un titre de film (principal + éventuels titres alternatifs entre parenthèses). */
+function normalizeMovieTitle(rawTitle) {
+  const trimmed = String(rawTitle || '').trim();
+  if (!trimmed) return '';
+  const parenMatch = trimmed.match(/^(.+?)\s*(\([^()]+\)(?:\s*\([^()]+\))*)$/);
+  if (parenMatch) {
+    const main = normalizeTitleSegment(parenMatch[1]);
+    const parens = parenMatch[2].replace(/\(([^()]+)\)/g, (_, inner) => '(' + normalizeTitleSegment(inner) + ')');
+    return main + ' ' + parens;
+  }
+  return normalizeTitleSegment(trimmed);
+}
+
+/** Sépare "Toy Story (1995)" en { title: "Toy Story", year: "1995" } avec titre normalisé. */
 function parseTitle(raw) {
-  const value = String(raw || '');
+  const value = String(raw || '').trim();
   const match = value.match(/^(.*?)\s*\((\d{4})\)\s*$/);
-  if (match) return { title: match[1].trim() || value, year: match[2] };
-  return { title: value, year: '' };
+  if (match) return { title: normalizeMovieTitle(match[1]) || value, year: match[2] };
+  return { title: normalizeMovieTitle(value), year: '' };
 }
 
 function initialsFor(title) {
@@ -113,17 +148,34 @@ function initialsFor(title) {
   return initials;
 }
 
-/** Dégradé cinématographique déterministe à partir d'un texte. */
+/** Dégradé minimaliste noir / charbon / émeraude déterministe à partir d'un texte. */
 function gradientFor(seed) {
   let hash = 0;
   const text = String(seed);
-  for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) % 360;
-  const h1 = hash;
-  const h2 = (hash + 42) % 360;
-  const h3 = (hash + 190) % 360;
+  for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) % 1000;
+  const mode = hash % 3;
+  const h = 138 + (hash % 24);
+  if (mode === 0) {
+    const l1 = 15 + (hash % 7);
+    const l2 = 7 + (hash % 4);
+    return (
+      'radial-gradient(circle at 80% 18%, hsla(' + h + ', 82%, 34%, 0.36), transparent 58%), ' +
+      'linear-gradient(145deg, hsl(' + h + ', 38%, ' + l1 + '%), hsl(' + h + ', 24%, ' + l2 + '%))'
+    );
+  }
+  if (mode === 1) {
+    const l1 = 16 + (hash % 6);
+    const l2 = 7 + (hash % 4);
+    return (
+      'radial-gradient(circle at 78% 16%, hsla(' + h + ', 70%, 32%, 0.24), transparent 55%), ' +
+      'linear-gradient(145deg, hsl(210, 8%, ' + l1 + '%), hsl(210, 8%, ' + l2 + '%))'
+    );
+  }
+  const l1 = 17 + (hash % 6);
+  const l2 = 8 + (hash % 3);
   return (
-    'radial-gradient(circle at 80% 18%, hsla(' + h3 + ', 75%, 45%, 0.42), transparent 55%), ' +
-    'linear-gradient(140deg, hsl(' + h1 + ', 58%, 34%), hsl(' + h2 + ', 62%, 14%))'
+    'radial-gradient(circle at 75% 20%, rgba(255, 255, 255, 0.11), transparent 54%), ' +
+    'linear-gradient(145deg, hsl(150, 12%, ' + l1 + '%), hsl(210, 7%, ' + l2 + '%))'
   );
 }
 
@@ -275,7 +327,10 @@ function enhanceSelect(selectEl, options = {}) {
   });
   const searchWrap = el('div', { class: 'cselect-search-wrap', hidden: true }, [searchInput]);
   const listEl = el('ul', { class: 'cselect-list', role: 'listbox' });
-  const dropdown = el('div', { class: 'cselect-dropdown', hidden: true }, [searchWrap, listEl]);
+  const dropdown = el('div', {
+    class: 'cselect-dropdown' + (options.variant ? ' cselect-dropdown-' + options.variant : ''),
+    hidden: true
+  }, [searchWrap, listEl]);
 
   wrapper.appendChild(trigger);
   wrapper.appendChild(dropdown);
@@ -284,6 +339,49 @@ function enhanceSelect(selectEl, options = {}) {
   let highlightedIndex = -1;
   let visibleOptionButtons = [];
   let isOpen = false;
+
+  function positionDropdown() {
+    if (!isOpen) return;
+    const rect = trigger.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) {
+      close(false);
+      return;
+    }
+
+    const gap = 6;
+    const margin = 12;
+    const minW = options.variant === 'compact' ? 140 : (options.variant === 'inline' ? 138 : Math.max(rect.width, 230));
+    const width = Math.min(minW, window.innerWidth - margin * 2);
+    let left = rect.left;
+    if (left + width > window.innerWidth - margin) {
+      left = Math.max(margin, window.innerWidth - width - margin);
+    }
+
+    const spaceBelow = window.innerHeight - rect.bottom - gap - margin;
+    const spaceAbove = rect.top - gap - margin;
+    const openUp = spaceBelow < 220 && spaceAbove > spaceBelow;
+
+    dropdown.style.minWidth = width + 'px';
+    dropdown.style.width = width + 'px';
+    dropdown.style.left = Math.round(left) + 'px';
+    dropdown.classList.toggle('is-open-up', openUp);
+
+    if (openUp) {
+      dropdown.style.top = 'auto';
+      dropdown.style.bottom = Math.round(window.innerHeight - rect.top + gap) + 'px';
+      listEl.style.maxHeight = Math.max(120, Math.min(260, spaceAbove - 56)) + 'px';
+    } else {
+      dropdown.style.bottom = 'auto';
+      dropdown.style.top = Math.round(rect.bottom + gap) + 'px';
+      listEl.style.maxHeight = Math.max(120, Math.min(260, spaceBelow - 56)) + 'px';
+    }
+  }
+
+  function onViewportChange(e) {
+    if (!isOpen) return;
+    if (e && e.target && dropdown.contains(e.target)) return;
+    positionDropdown();
+  }
 
   function updateTriggerLabel() {
     const selectedOpt = selectEl.options[selectEl.selectedIndex];
@@ -371,7 +469,13 @@ function enhanceSelect(selectEl, options = {}) {
     trigger.setAttribute('aria-expanded', 'true');
     searchInput.value = '';
     renderOptions('');
+
+    document.body.appendChild(dropdown);
     dropdown.hidden = false;
+    positionDropdown();
+
+    window.addEventListener('scroll', onViewportChange, true);
+    window.addEventListener('resize', onViewportChange);
 
     const selectedBtnIdx = visibleOptionButtons.findIndex(b => b.classList.contains('is-selected'));
     if (selectedBtnIdx >= 0) setHighlight(selectedBtnIdx, true);
@@ -387,6 +491,14 @@ function enhanceSelect(selectEl, options = {}) {
     wrapper.classList.remove('is-open');
     trigger.setAttribute('aria-expanded', 'false');
     dropdown.hidden = true;
+    dropdown.classList.remove('is-open-up');
+    window.removeEventListener('scroll', onViewportChange, true);
+    window.removeEventListener('resize', onViewportChange);
+    if (dropdown.parentNode !== wrapper && wrapper.isConnected) {
+      wrapper.appendChild(dropdown);
+    } else if (dropdown.parentNode === document.body) {
+      dropdown.remove();
+    }
     if (restoreFocus) trigger.focus();
   }
 
@@ -454,7 +566,9 @@ function enhanceSelect(selectEl, options = {}) {
       if (isOpen) renderOptions(searchInput.value);
     },
     destroy: () => {
+      close(false);
       observer.disconnect();
+      dropdown.remove();
       wrapper.remove();
       selectEl.classList.remove('native-select-hidden');
       selectEl.removeAttribute('tabindex');
@@ -467,7 +581,7 @@ function enhanceSelect(selectEl, options = {}) {
 }
 
 document.addEventListener('click', e => {
-  if (!e.target.closest('.cselect')) {
+  if (!e.target.closest('.cselect') && !e.target.closest('.cselect-dropdown')) {
     closeAllCustomSelects();
   }
 });
@@ -518,6 +632,8 @@ function fillUserSelect(select) {
    ------------------------------------------------------------ */
 
 const initializedViews = new Set();
+let activeViewName = null;
+let viewTransitionTimer = null;
 
 function showToast(message, type = 'info') {
   const container = qs('#toast-container');
@@ -537,8 +653,21 @@ function showToast(message, type = 'info') {
   }, 4000);
 }
 
+function initViewIfNeeded(name) {
+  if (initializedViews.has(name)) return;
+  initializedViews.add(name);
+  if (name === 'catalogue') initCatalogue();
+  else if (name === 'evaluation') initEvaluation();
+  else if (name === 'recommandations') initRecommendations();
+  else if (name === 'statistiques') initStats();
+}
+
 function showView(name) {
   closeAllCustomSelects();
+
+  const stage = qs('#views-stage');
+  const nextView = qs('#view-' + name);
+  if (!nextView) return;
 
   document.querySelectorAll('.nav-item').forEach(btn => {
     const active = btn.dataset.view === name;
@@ -546,22 +675,80 @@ function showView(name) {
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
+  if (window.location.hash !== '#' + name) {
+    history.replaceState(null, '', '#' + name);
+  }
+
+  if (activeViewName === name) {
+    if (window.scrollY > 4) window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  // Premier affichage au chargement : aucune sortie à animer
+  if (activeViewName === null) {
+    activeViewName = name;
+    document.querySelectorAll('.view').forEach(section => {
+      section.classList.remove('is-leaving', 'is-entering');
+      section.classList.toggle('is-active', section === nextView);
+    });
+    initViewIfNeeded(name);
+    return;
+  }
+
+  if (viewTransitionTimer) {
+    clearTimeout(viewTransitionTimer);
+    viewTransitionTimer = null;
+  }
+
+  const prevView = qs('#view-' + activeViewName);
+  const prevScrollY = window.scrollY || 0;
+  const prevHeight = prevView ? prevView.offsetHeight : 0;
+
+  // Nettoyer immédiatement d'éventuelles transitions interrompues sur d'autres vues
   document.querySelectorAll('.view').forEach(section => {
-    section.classList.toggle('is-active', section.id === 'view-' + name);
+    if (section !== prevView && section !== nextView) {
+      section.classList.remove('is-active', 'is-entering', 'is-leaving');
+      section.style.top = '';
+    }
   });
 
-  if (window.location.hash !== '#' + name) {
-    window.location.hash = name;
+  activeViewName = name;
+  initViewIfNeeded(name);
+
+  if (stage && prevHeight > 0) {
+    stage.style.minHeight = prevHeight + 'px';
   }
 
-  if (!initializedViews.has(name)) {
-    initializedViews.add(name);
-    if (name === 'catalogue') initCatalogue();
-    else if (name === 'evaluation') initEvaluation();
-    else if (name === 'recommandations') initRecommendations();
-    else if (name === 'statistiques') initStats();
+  if (prevView && prevView !== nextView) {
+    if (prevScrollY > 0) {
+      prevView.style.top = (-prevScrollY) + 'px';
+      window.scrollTo(0, 0);
+    } else {
+      prevView.style.top = '0px';
+    }
+    prevView.classList.remove('is-active', 'is-entering');
+    prevView.classList.add('is-leaving');
   }
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  nextView.style.top = '';
+  nextView.classList.remove('is-leaving', 'is-active');
+  nextView.classList.add('is-entering');
+  void nextView.offsetHeight;
+
+  requestAnimationFrame(() => {
+    if (activeViewName !== name) return;
+    nextView.classList.remove('is-entering');
+    nextView.classList.add('is-active');
+  });
+
+  viewTransitionTimer = setTimeout(() => {
+    document.querySelectorAll('.view.is-leaving').forEach(section => {
+      section.classList.remove('is-leaving');
+      section.style.top = '';
+    });
+    if (stage) stage.style.minHeight = '';
+    viewTransitionTimer = null;
+  }, 320);
 }
 
 /** Raccourci UX : ouvre l'onglet Évaluation avec le film pré-sélectionné. */
@@ -596,17 +783,25 @@ function applyPendingMovieToRate() {
    ------------------------------------------------------------ */
 
 const catalogueState = { search: '', genre: '', page: 1, pages: 1 };
+let catalogueRequestId = 0;
 
 function initCatalogue() {
   const searchInput = qs('#catalogue-search');
   const searchClear = qs('#catalogue-search-clear');
-  const genreSelect = qs('#catalogue-genre');
   const resetBtn = qs('#catalogue-reset');
   const prevBtn = qs('#catalogue-prev');
   const nextBtn = qs('#catalogue-next');
   const status = qs('#catalogue-status');
+  const pillsContainer = qs('#catalogue-genre-pills');
 
-  enhanceSelect(genreSelect, { searchable: true, searchPlaceholder: 'Rechercher un genre…' });
+  if (pillsContainer) {
+    pillsContainer.addEventListener('wheel', e => {
+      if (pillsContainer.scrollWidth > pillsContainer.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        pillsContainer.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+  }
 
   function syncClearButton() {
     if (searchClear) searchClear.hidden = searchInput.value.length === 0;
@@ -650,22 +845,14 @@ function initCatalogue() {
     });
   }
 
-  genreSelect.addEventListener('change', () => {
-    catalogueState.genre = genreSelect.value;
-    catalogueState.page = 1;
-    updateActiveGenrePill(catalogueState.genre);
-    loadCatalogue();
-  });
-
   resetBtn.addEventListener('click', () => {
     searchInput.value = '';
     syncClearButton();
-    genreSelect.value = '';
-    syncSelectUI(genreSelect);
     catalogueState.search = '';
     catalogueState.genre = '';
     catalogueState.page = 1;
     updateActiveGenrePill('');
+    if (pillsContainer) pillsContainer.scrollTo({ left: 0, behavior: 'smooth' });
     loadCatalogue();
   });
 
@@ -678,8 +865,6 @@ function initCatalogue() {
 
   getGenres()
     .then(list => {
-      list.forEach(g => genreSelect.appendChild(el('option', { value: g, text: g })));
-      syncSelectUI(genreSelect);
       renderGenrePills(list);
     })
     .catch(err => setStatus(status, 'Genres indisponibles : ' + err.message, 'error'));
@@ -689,7 +874,6 @@ function initCatalogue() {
 
 function renderGenrePills(genres) {
   const container = qs('#catalogue-genre-pills');
-  const genreSelect = qs('#catalogue-genre');
   if (!container) return;
   clear(container);
 
@@ -701,13 +885,10 @@ function renderGenrePills(genres) {
       text: label
     });
     btn.addEventListener('click', () => {
-      if (genreSelect) {
-        genreSelect.value = value;
-        syncSelectUI(genreSelect);
-      }
       catalogueState.genre = value;
       catalogueState.page = 1;
       updateActiveGenrePill(value);
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
       loadCatalogue();
     });
     return btn;
@@ -787,6 +968,7 @@ function renderCatalogueHero(movie) {
 }
 
 async function loadCatalogue() {
+  const reqId = ++catalogueRequestId;
   const grid = qs('#catalogue-grid');
   const prevBtn = qs('#catalogue-prev');
   const nextBtn = qs('#catalogue-next');
@@ -797,7 +979,9 @@ async function loadCatalogue() {
 
   setStatus(status, '', '');
   if (spinner) spinner.hidden = false;
-  renderCatalogueSkeletons(grid, 10);
+  const skeletonTimer = setTimeout(() => {
+    if (reqId === catalogueRequestId) renderCatalogueSkeletons(grid, 10);
+  }, 150);
 
   const params = new URLSearchParams();
   if (catalogueState.search) params.set('search', catalogueState.search);
@@ -806,6 +990,9 @@ async function loadCatalogue() {
 
   try {
     const data = await api('/api/movies?' + params.toString());
+    clearTimeout(skeletonTimer);
+    if (reqId !== catalogueRequestId) return;
+
     catalogueState.pages = Math.max(data.pages || 1, 1);
     if (catalogueState.page > catalogueState.pages) {
       catalogueState.page = catalogueState.pages;
@@ -835,11 +1022,14 @@ async function loadCatalogue() {
       });
     }
   } catch (err) {
+    clearTimeout(skeletonTimer);
+    if (reqId !== catalogueRequestId) return;
     renderCatalogueHero(null);
     clear(grid);
     grid.appendChild(el('p', { class: 'empty error', text: 'Erreur : ' + err.message }));
   } finally {
-    if (spinner) spinner.hidden = true;
+    clearTimeout(skeletonTimer);
+    if (reqId === catalogueRequestId && spinner) spinner.hidden = true;
   }
 
   prevBtn.disabled = catalogueState.page <= 1;
@@ -901,11 +1091,18 @@ function movieCard(movie) {
    5. Modale – détails d'un film
    ------------------------------------------------------------ */
 
+let modalCloseTimer = null;
+
 function openMovieModal(movieId) {
   const modal = qs('#modal');
   const titleNode = qs('#modal-title');
   const body = qs('#modal-body');
 
+  if (modalCloseTimer) {
+    clearTimeout(modalCloseTimer);
+    modalCloseTimer = null;
+  }
+  modal.classList.remove('is-closing');
   modal.hidden = false;
   document.body.classList.add('modal-open');
   titleNode.textContent = 'Détails du film';
@@ -979,15 +1176,23 @@ function openMovieModal(movieId) {
 }
 
 function closeModal() {
-  qs('#modal').hidden = true;
+  const modal = qs('#modal');
+  if (!modal || modal.hidden || modal.classList.contains('is-closing')) return;
+  modal.classList.add('is-closing');
   document.body.classList.remove('modal-open');
+  modalCloseTimer = setTimeout(() => {
+    modal.hidden = true;
+    modal.classList.remove('is-closing');
+    modalCloseTimer = null;
+  }, 190);
 }
 
 /* ------------------------------------------------------------
    6. Interface 2 – Évaluation
    ------------------------------------------------------------ */
 
-const evaluationState = { selectedMovie: null, initialized: false };
+const evaluationState = { selectedMovie: null, rating: 3, initialized: false };
+let ratingSearchRequestId = 0;
 
 function buildSvgStar(fillRatio, clipId) {
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -1034,17 +1239,17 @@ function initEvaluation() {
   const movieSpinner = qs('#rating-movie-spinner');
   const results = qs('#rating-movie-results');
   const selectedLabel = qs('#rating-movie-selected');
-  const ratingSelect = qs('#rating-value');
   const starsPicker = qs('#rating-stars-picker');
   const saveBtn = qs('#rating-save');
 
-  RATING_VALUES.forEach(v => ratingSelect.appendChild(el('option', { value: String(v), text: formatRating(v) })));
-  ratingSelect.value = '3';
-
   enhanceSelect(userSelect, { searchable: true, searchPlaceholder: 'Rechercher un ID utilisateur…' });
-  enhanceSelect(ratingSelect, { searchable: false, variant: 'compact' });
 
   let hoverRating = null;
+
+  function setRatingValue(val) {
+    evaluationState.rating = val;
+    if (starsPicker) starsPicker.setAttribute('aria-valuenow', String(val));
+  }
 
   function renderStarPicker(displayVal) {
     if (!starsPicker) return;
@@ -1076,9 +1281,7 @@ function initEvaluation() {
         const rect = slot.getBoundingClientRect();
         const isLeftHalf = (e.clientX - rect.left) < (rect.width / 2);
         const chosen = isLeftHalf ? (i - 0.5) : i;
-        ratingSelect.value = String(chosen);
-        syncSelectUI(ratingSelect);
-        starsPicker.setAttribute('aria-valuenow', String(chosen));
+        setRatingValue(chosen);
         hoverRating = null;
         renderStarPicker(chosen);
       });
@@ -1086,40 +1289,34 @@ function initEvaluation() {
       starsPicker.appendChild(slot);
     }
 
-    starsPicker.appendChild(el('span', {
-      class: 'star-live-badge',
-      text: val.toFixed(1)
-    }));
+    starsPicker.appendChild(el('span', { class: 'star-live-badge' }, [
+      el('span', { text: val.toFixed(1) }),
+      el('span', { class: 'star-live-max', text: '/ 5' })
+    ]));
   }
 
   if (starsPicker) {
     starsPicker.addEventListener('mouseleave', () => {
       if (hoverRating !== null) {
         hoverRating = null;
-        renderStarPicker(ratingSelect.value);
+        renderStarPicker(evaluationState.rating);
       }
     });
 
     starsPicker.addEventListener('keydown', e => {
-      const current = parseFloat(ratingSelect.value) || 3;
+      const current = evaluationState.rating || 3;
       let next = null;
       if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = Math.min(5, current + 0.5);
       else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = Math.max(0.5, current - 0.5);
       if (next !== null) {
         e.preventDefault();
-        ratingSelect.value = String(next);
-        syncSelectUI(ratingSelect);
-        starsPicker.setAttribute('aria-valuenow', String(next));
+        setRatingValue(next);
         renderStarPicker(next);
       }
     });
   }
 
-  renderStarPicker(ratingSelect.value);
-  ratingSelect.addEventListener('change', () => {
-    starsPicker.setAttribute('aria-valuenow', ratingSelect.value);
-    renderStarPicker(ratingSelect.value);
-  });
+  renderStarPicker(evaluationState.rating);
 
   fillUserSelect(userSelect);
 
@@ -1215,6 +1412,7 @@ function initEvaluation() {
   });
 
   async function searchMoviesForRating() {
+    const reqId = ++ratingSearchRequestId;
     const query = movieInput.value.trim();
     setSelectedMovie(null);
     clear(results);
@@ -1228,6 +1426,8 @@ function initEvaluation() {
     if (movieSpinner) movieSpinner.hidden = false;
     try {
       const data = await api('/api/movies?search=' + encodeURIComponent(query) + '&page=1');
+      if (reqId !== ratingSearchRequestId) return;
+
       clear(results);
       pickerItems = [];
       if (!data.movies || data.movies.length === 0) {
@@ -1259,17 +1459,18 @@ function initEvaluation() {
       }
       setResultsOpen(true);
     } catch (err) {
+      if (reqId !== ratingSearchRequestId) return;
       setResultsOpen(false);
       showToast('Recherche impossible : ' + err.message, 'error');
     } finally {
-      if (movieSpinner) movieSpinner.hidden = true;
+      if (reqId === ratingSearchRequestId && movieSpinner) movieSpinner.hidden = true;
     }
   }
 
   saveBtn.addEventListener('click', async () => {
     const userId = parseInt(userSelect.value, 10);
     const movie = evaluationState.selectedMovie;
-    const rating = parseFloat(ratingSelect.value);
+    const rating = evaluationState.rating;
 
     if (!userId) return showToast('Veuillez choisir un utilisateur.', 'error');
     if (!movie) return showToast('Veuillez sélectionner un film.', 'error');
@@ -1394,7 +1595,7 @@ function startRatingEdit(row, ratingCell, actions, editBtn, deleteBtn, rating, u
   RATING_VALUES.forEach(v => select.appendChild(el('option', { value: String(v), text: formatRating(v) })));
   select.value = String(rating.rating);
   ratingCell.appendChild(select);
-  enhanceSelect(select, { searchable: false, variant: 'inline' });
+  const inlineCtrl = enhanceSelect(select, { searchable: false, variant: 'inline' });
 
   const okBtn = el('button', { class: 'btn btn-sm btn-primary', type: 'button', text: 'Enregistrer' });
   const cancelBtn = el('button', { class: 'btn btn-sm btn-ghost', type: 'button', text: 'Annuler' });
@@ -1405,6 +1606,7 @@ function startRatingEdit(row, ratingCell, actions, editBtn, deleteBtn, rating, u
   actions.appendChild(cancelBtn);
 
   cancelBtn.addEventListener('click', () => {
+    if (inlineCtrl) inlineCtrl.destroy();
     clear(actions);
     originalActions.forEach(node => actions.appendChild(node));
     clear(ratingCell);
@@ -1424,6 +1626,7 @@ function startRatingEdit(row, ratingCell, actions, editBtn, deleteBtn, rating, u
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId, movieId: rating.movieId, rating: newRating })
       });
+      if (inlineCtrl) inlineCtrl.destroy();
       showToast('Note modifiée.', 'success');
       loadUserRatings();
     } catch (err) {
@@ -1454,17 +1657,26 @@ async function deleteUserRating(button, rating, userId) {
 function showConfirm(text) {
   return new Promise(resolve => {
     const modal = el('div', { class: 'modal' });
+    const cleanup = result => {
+      document.removeEventListener('keydown', onKey);
+      modal.remove();
+      resolve(result);
+    };
+    const onKey = e => {
+      if (e.key === 'Escape') cleanup(false);
+    };
     const content = el('div', { class: 'modal-content', role: 'alertdialog', 'aria-modal': 'true' }, [
       el('h3', { text: 'Confirmation', style: 'margin-bottom:12px; font-size:20px;' }),
       el('p', { class: 'muted', text, style: 'margin-bottom:24px; line-height:1.6;' }),
       el('div', { style: 'display:flex; gap:12px; justify-content:flex-end' }, [
-        el('button', { class: 'btn btn-secondary', type: 'button', text: 'Annuler', onclick: () => { modal.remove(); resolve(false); } }),
-        el('button', { class: 'btn btn-danger', type: 'button', text: 'Supprimer', onclick: () => { modal.remove(); resolve(true); } })
+        el('button', { class: 'btn btn-secondary', type: 'button', text: 'Annuler', onclick: () => cleanup(false) }),
+        el('button', { class: 'btn btn-danger', type: 'button', text: 'Supprimer', onclick: () => cleanup(true) })
       ])
     ]);
     modal.addEventListener('click', e => {
-      if (e.target === modal) { modal.remove(); resolve(false); }
+      if (e.target === modal) cleanup(false);
     });
+    document.addEventListener('keydown', onKey);
     modal.appendChild(content);
     document.body.appendChild(modal);
   });
