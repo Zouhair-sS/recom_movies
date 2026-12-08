@@ -3,107 +3,130 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MovieRecom – Plateforme intelligente de recommandation de films</title>
-  <meta name="description" content="MovieRecom – plateforme intelligente de recommandation de films : catalogue, évaluation, recommandations et statistiques." />
+  <title>MovieRecom — Streaming &amp; Recommandations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app">
-    <!-- ============ Barre latérale ============ -->
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">MR</span>
-        <div class="brand-text">
-          <strong>MovieRecom</strong>
-          <small>Recommandation de films</small>
+    <!-- ============ Barre de navigation supérieure ============ -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#catalogue" id="brand-link" aria-label="MovieRecom Accueil">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+          </span>
+          <span class="brand-name">Movie<span class="brand-accent">Recom</span></span>
+        </a>
+
+        <nav class="nav" id="nav" role="tablist" aria-label="Navigation principale">
+          <button class="nav-item is-active" type="button" role="tab" data-view="catalogue" aria-selected="true">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="2" y="3" width="20" height="18" rx="2.5" />
+              <path d="M7 3v18M17 3v18M2 9h5M2 15h5M17 9h5M17 15h5" />
+            </svg>
+            <span>Catalogue</span>
+          </button>
+          <button class="nav-item" type="button" role="tab" data-view="evaluation" aria-selected="false">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <span>Évaluation</span>
+          </button>
+          <button class="nav-item" type="button" role="tab" data-view="recommandations" aria-selected="false">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z" />
+            </svg>
+            <span>Recommandations</span>
+          </button>
+          <button class="nav-item" type="button" role="tab" data-view="statistiques" aria-selected="false">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round" />
+            </svg>
+            <span>Statistiques</span>
+          </button>
+        </nav>
+
+        <div class="topbar-meta">
+          <button class="profile-pill" id="header-user-pill" type="button" title="Changer de profil utilisateur">
+            <span class="profile-avatar" aria-hidden="true">U</span>
+            <span class="profile-label" id="header-user-label">Profil invité</span>
+          </button>
         </div>
       </div>
+    </header>
 
-      <nav class="nav" id="nav" role="tablist" aria-label="Navigation principale">
-        <button class="nav-item" type="button" role="tab" data-view="catalogue" aria-selected="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2" />
-            <path d="M3 9h18M8 4v16M16 4v16" />
-          </svg>
-          <span>Catalogue</span>
-        </button>
-
-        <button class="nav-item" type="button" role="tab" data-view="evaluation" aria-selected="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z" />
-          </svg>
-          <span>Évaluation</span>
-        </button>
-
-        <button class="nav-item" type="button" role="tab" data-view="recommandations" aria-selected="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
-            <path d="M18.5 15.5 19.3 18l2.2.9-2.2.9-.8 2.2-.8-2.2-2.2-.9 2.2-.9z" />
-          </svg>
-          <span>Recommandations</span>
-        </button>
-
-        <button class="nav-item" type="button" role="tab" data-view="statistiques" aria-selected="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-          </svg>
-          <span>Statistiques</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-foot">
-        <p>Projet universitaire</p>
-        <p class="muted">MongoDB + Neo4j via API REST</p>
-      </div>
-    </aside>
-
-    <!-- ============ Contenu ============ -->
+    <!-- ============ Contenu principal ============ -->
     <main class="content">
+      <!-- Zone de notifications (toasts) -->
+      <div id="toast-container" aria-live="polite"></div>
 
       <!-- ---------- Vue 1 : Catalogue ---------- -->
-      <section class="view" id="view-catalogue" role="tabpanel" aria-label="Catalogue">
-        <header class="view-head">
-          <h1>Catalogue de films</h1>
-          <p class="muted">Parcourez les films, recherchez par titre et filtrez par genre.</p>
-        </header>
+      <section class="view is-active" id="view-catalogue" role="tabpanel" aria-label="Catalogue">
+        <div class="hero-banner" id="catalogue-hero" hidden></div>
 
-        <div class="toolbar">
-          <div class="field field-grow">
-            <label for="catalogue-search">Recherche par titre</label>
-            <input id="catalogue-search" type="search" placeholder="Ex. : Toy Story, Matrix…" autocomplete="off" />
+        <div class="catalogue-controls">
+          <div class="section-bar">
+            <div>
+              <h1 class="page-title">Catalogue de films</h1>
+              <p class="page-subtitle">Explorez les films, recherchez un titre ou filtrez par genre.</p>
+            </div>
+            <span class="results-counter" id="catalogue-count" hidden></span>
           </div>
-          <div class="field">
-            <label for="catalogue-genre">Genre</label>
-            <select id="catalogue-genre">
-              <option value="">Tous les genres</option>
-            </select>
+
+          <div class="toolbar streaming-toolbar">
+            <div class="field field-grow search-field">
+              <label for="catalogue-search">Recherche par titre</label>
+              <div class="search-box">
+                <svg class="search-box-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" stroke-linecap="round" />
+                </svg>
+                <input id="catalogue-search" type="search" placeholder="Ex. : Toy Story, Matrix, Inception…" autocomplete="off" />
+                <span class="search-spinner" id="catalogue-search-spinner" hidden aria-hidden="true"></span>
+                <button class="search-clear" id="catalogue-search-clear" type="button" aria-label="Effacer la recherche" hidden>×</button>
+              </div>
+            </div>
+            <div class="field field-select">
+              <label for="catalogue-genre">Genre</label>
+              <select id="catalogue-genre">
+                <option value="">Tous les genres</option>
+              </select>
+            </div>
+            <div class="field field-action">
+              <span class="field-spacer" aria-hidden="true">&nbsp;</span>
+              <button class="btn btn-secondary" id="catalogue-reset" type="button">Réinitialiser</button>
+            </div>
           </div>
-          <div class="field field-action">
-            <button class="btn" id="catalogue-reset" type="button">Réinitialiser</button>
-          </div>
+
+          <div class="genre-pills" id="catalogue-genre-pills" aria-label="Filtres rapides par genre"></div>
         </div>
 
-        <p class="status" id="catalogue-status" aria-live="polite"></p>
+        <p class="status" id="catalogue-status" aria-live="polite" hidden></p>
 
-        <div class="grid" id="catalogue-grid" aria-label="Liste des films"></div>
+        <div class="grid poster-grid" id="catalogue-grid" aria-label="Liste des films"></div>
 
         <nav class="pagination" aria-label="Pagination du catalogue">
-          <button class="btn" id="catalogue-prev" type="button">‹ Précédent</button>
+          <button class="btn btn-secondary" id="catalogue-prev" type="button">‹ Précédent</button>
           <span class="page-info" id="catalogue-pageinfo">Page 1 / 1</span>
-          <button class="btn" id="catalogue-next" type="button">Suivant ›</button>
+          <button class="btn btn-secondary" id="catalogue-next" type="button">Suivant ›</button>
         </nav>
       </section>
 
       <!-- ---------- Vue 2 : Évaluation ---------- -->
       <section class="view" id="view-evaluation" role="tabpanel" aria-label="Évaluation">
         <header class="view-head">
-          <h1>Évaluer un film</h1>
-          <p class="muted">Choisissez un utilisateur, sélectionnez un film et attribuez une note de 0,5 à 5.</p>
+          <h1 class="page-title">Évaluer un film</h1>
+          <p class="page-subtitle">Choisissez un utilisateur, sélectionnez un film et attribuez une note de 0,5 à 5 étoiles.</p>
         </header>
 
-        <div class="panel">
+        <div class="panel studio-panel">
           <div class="form-grid">
-            <div class="field">
+            <div class="field field-select">
               <label for="rating-user">Utilisateur</label>
               <select id="rating-user">
                 <option value="">— Choisir un utilisateur —</option>
@@ -113,18 +136,30 @@
             <div class="field field-grow">
               <label for="rating-movie-search">Film</label>
               <div class="picker">
-                <input id="rating-movie-search" type="text" placeholder="Tapez un titre de film…" autocomplete="off" />
-                <ul class="picker-results" id="rating-movie-results" hidden></ul>
+                <div class="search-box">
+                  <svg class="search-box-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" stroke-linecap="round" />
+                  </svg>
+                  <input id="rating-movie-search" type="text" placeholder="Tapez un titre de film…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rating-movie-results" />
+                  <span class="search-spinner" id="rating-movie-spinner" hidden aria-hidden="true"></span>
+                  <button class="search-clear" id="rating-movie-clear" type="button" aria-label="Effacer le film" hidden>×</button>
+                </div>
+                <ul class="picker-results" id="rating-movie-results" role="listbox" hidden></ul>
               </div>
               <p class="picker-selected muted" id="rating-movie-selected">Aucun film sélectionné.</p>
             </div>
 
-            <div class="field">
+            <div class="field field-rating">
               <label for="rating-value">Note</label>
-              <select id="rating-value"></select>
+              <div class="rating-control-group">
+                <div class="star-picker" id="rating-stars-picker" role="slider" tabindex="0" aria-label="Sélection visuelle de note" aria-valuemin="0.5" aria-valuemax="5" aria-valuenow="3"></div>
+                <select id="rating-value" aria-label="Note numérique"></select>
+              </div>
             </div>
 
             <div class="field field-action">
+              <span class="field-spacer" aria-hidden="true">&nbsp;</span>
               <button class="btn btn-primary" id="rating-save" type="button">Enregistrer</button>
             </div>
           </div>
@@ -132,8 +167,10 @@
           <p class="message" id="rating-message" aria-live="polite"></p>
         </div>
 
-        <h2 class="section-title">Évaluations de l'utilisateur</h2>
-        <p class="status" id="ratings-status" aria-live="polite"></p>
+        <div class="section-bar section-bar-spaced">
+          <h2 class="section-title">Historique des évaluations</h2>
+          <span class="results-counter" id="ratings-count" hidden></span>
+        </div>
 
         <div class="table-wrap">
           <table class="table" id="ratings-table" hidden>
@@ -154,83 +191,124 @@
       <!-- ---------- Vue 3 : Recommandations ---------- -->
       <section class="view" id="view-recommandations" role="tabpanel" aria-label="Recommandations">
         <header class="view-head">
-          <h1>Recommandations</h1>
-          <p class="muted">Obtenez 10 films suggérés pour un utilisateur donné.</p>
+          <h1 class="page-title">Recommandations pour vous</h1>
+          <p class="page-subtitle">Découvrez 10 films sélectionnés spécialement selon vos goûts.</p>
         </header>
 
-        <div class="toolbar">
-          <div class="field">
-            <label for="reco-user">Utilisateur</label>
+        <div class="panel toolbar streaming-toolbar">
+          <div class="field field-select">
+            <label for="reco-user">Profil utilisateur</label>
             <select id="reco-user">
               <option value="">— Choisir un utilisateur —</option>
             </select>
           </div>
           <div class="field field-action">
-            <button class="btn btn-primary" id="reco-generate" type="button">Générer 10 recommandations</button>
+            <span class="field-spacer" aria-hidden="true">&nbsp;</span>
+            <button class="btn btn-primary" id="reco-generate" type="button">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.14v14l11-7-11-7z" />
+              </svg>
+              <span>Générer 10 recommandations</span>
+            </button>
           </div>
           <div class="field field-action">
+            <span class="field-spacer" aria-hidden="true">&nbsp;</span>
             <span class="mode-badge" id="reco-mode" hidden></span>
           </div>
         </div>
 
-        <p class="status" id="reco-status" aria-live="polite"></p>
-        <div class="grid" id="reco-grid" aria-label="Films recommandés"></div>
+        <p class="status" id="reco-status" aria-live="polite" hidden></p>
+
+        <div class="reco-spotlight" id="reco-spotlight" hidden></div>
+        <div class="grid poster-grid" id="reco-grid" aria-label="Films recommandés">
+          <div class="empty reco-placeholder">
+            <p class="empty-title">Prêt pour votre séance cinéma ?</p>
+            <p class="muted">Choisissez un utilisateur puis lancez la génération pour découvrir votre sélection.</p>
+          </div>
+        </div>
       </section>
 
       <!-- ---------- Vue 4 : Statistiques ---------- -->
       <section class="view" id="view-statistiques" role="tabpanel" aria-label="Statistiques">
         <header class="view-head">
-          <h1>Statistiques</h1>
-          <p class="muted">Vue d'ensemble de la plateforme de recommandation.</p>
+          <h1 class="page-title">Statistiques</h1>
+          <p class="page-subtitle">Vue d'ensemble du catalogue et de l'activité des spectateurs.</p>
         </header>
 
-        <p class="status" id="stats-status" aria-live="polite"></p>
-
-        <div class="counters">
-          <article class="counter">
-            <span class="counter-value" id="stat-movies">–</span>
-            <span class="counter-label">Films</span>
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-icon stat-icon-crimson" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="3" width="20" height="18" rx="2" />
+                <path d="M7 3v18M17 3v18M2 12h20" />
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-value counter-value" id="stat-movies">–</span>
+              <span class="stat-label">Films au catalogue</span>
+            </div>
           </article>
-          <article class="counter">
-            <span class="counter-value" id="stat-users">–</span>
-            <span class="counter-label">Utilisateurs</span>
+          <article class="stat-card">
+            <div class="stat-icon stat-icon-blue" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-value counter-value" id="stat-users">–</span>
+              <span class="stat-label">Utilisateurs actifs</span>
+            </div>
           </article>
-          <article class="counter">
-            <span class="counter-value" id="stat-ratings">–</span>
-            <span class="counter-label">Évaluations</span>
+          <article class="stat-card">
+            <div class="stat-icon stat-icon-gold" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </div>
+            <div class="stat-content">
+              <span class="stat-value counter-value" id="stat-ratings">–</span>
+              <span class="stat-label">Évaluations enregistrées</span>
+            </div>
           </article>
         </div>
 
-        <h2 class="section-title">Genres les plus populaires</h2>
-        <div class="panel">
-          <div class="bars" id="genre-bars" aria-label="Genres les plus populaires"></div>
-        </div>
+        <div class="stats-columns">
+          <div class="stats-col">
+            <h2 class="section-title">Genres les plus populaires</h2>
+            <div class="panel">
+              <div class="bars" id="genre-bars" aria-label="Genres les plus populaires"></div>
+            </div>
+          </div>
 
-        <h2 class="section-title">Films les mieux notés</h2>
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">#</th>
-                <th scope="col">Film</th>
-                <th scope="col">Note moyenne</th>
-                <th scope="col">Évaluations</th>
-              </tr>
-            </thead>
-            <tbody id="top-movies-tbody"></tbody>
-          </table>
+          <div class="stats-col">
+            <h2 class="section-title">Films les mieux notés</h2>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Film</th>
+                    <th scope="col">Note moyenne</th>
+                    <th scope="col">Évaluations</th>
+                  </tr>
+                </thead>
+                <tbody id="top-movies-tbody"></tbody>
+              </table>
+            </div>
+            <p class="empty" id="top-movies-empty" hidden>Aucune donnée disponible.</p>
+          </div>
         </div>
-        <p class="empty" id="top-movies-empty" hidden>Aucune donnée disponible.</p>
       </section>
-
     </main>
   </div>
 
   <!-- ============ Modale détails film ============ -->
   <div class="modal" id="modal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card modal-streaming" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <button class="modal-close" id="modal-close" type="button" aria-label="Fermer">×</button>
-      <h2 class="modal-title" id="modal-title">Détails du film</h2>
+      <h2 class="modal-title sr-only" id="modal-title">Détails du film</h2>
       <div class="modal-body" id="modal-body"></div>
     </div>
   </div>
